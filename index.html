@@ -153,7 +153,7 @@ tfoot td{font-weight:600;background:var(--bg);border-bottom:0}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.draft{background:var(--warn-soft);color:var(--warn)}
 .yn{font-family:var(--f-mono);font-size:13px}.yn.s{color:var(--ok);font-weight:500}.yn.n{color:var(--muted)}
-.rowact{display:flex;gap:4px}
+.rowact{display:flex;gap:4px;flex-wrap:wrap}
 .empty{padding:32px 16px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
 
@@ -163,9 +163,27 @@ tfoot td{font-weight:600;background:var(--bg);border-bottom:0}
 .overlay small{display:block;font-weight:400;color:var(--muted);margin-top:6px;font-family:var(--f-mono)}
 @media (max-width:520px){ .brand b{font-size:19px} .tabs{width:100%} .tabs button{flex:1} .logo img{height:24px} }
 /* Concentrado limpio */
-.ctable{min-width:860px}
-.ctable td small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-.ctable td.est b{color:var(--brand)}
+/* Concentrado más amplio y espaciado */
+body.wide .wrap{max-width:1280px}
+.ctable{min-width:1000px;font-size:14.5px}
+.ctable th{padding:12px 14px;white-space:nowrap}
+.ctable td{padding:14px 12px;vertical-align:middle}
+.ctable tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--bg) 45%,var(--surface))}
+.ctable tbody tr:hover td{background:color-mix(in srgb,var(--signal) 8%,transparent)}
+.ctable td small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.35}
+.ctable td.est{min-width:200px;max-width:260px}
+.ctable td.est b{color:var(--brand);font-size:15.5px;line-height:1.25;display:block}
+.ctable td.est .fol{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-top:4px;display:block}
+.ctable td.est .rs{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.ctable td.nw,.ctable th.nw{white-space:nowrap}
+.ctable td.quien{min-width:160px;max-width:210px}
+#view-concentrado{display:flex;flex-direction:column;gap:14px}
+.ctable .btn.sm{padding:6px 9px;font-size:13.5px}
+.ctable td.num b{font-family:var(--f-mono);font-weight:500;font-size:16px}
+.ctable td.num small{white-space:nowrap}
+.ctable td.act{white-space:nowrap;text-align:right}
+.ctable .rowact{justify-content:flex-end;flex-wrap:nowrap;gap:6px}
+.ctable tfoot td{padding:14px}
 .falta{display:block;color:var(--warn);font-size:12.5px;margin-top:3px;line-height:1.3}
 .stat{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .cards{display:none;flex-direction:column;gap:10px}
@@ -714,6 +732,8 @@ function faltaTxt(d){
   if(!v.length) return 'Ya tiene todo: solo falta tocar «Marcar como completo».';
   return 'Falta: '+v.slice(0,3).join(' · ')+(v.length>3?' y '+(v.length-3)+' más':'');
 }
+const MES3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function fCorta(v){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v||'')); return m?m[3]+' '+MES3[+m[2]-1]+' '+m[1]:(v||'—'); }
 function rowsFiltered(){
   // Busca cada palabra por separado, sin importar acentos, mayúsculas ni el orden ("adrian cano" encuentra "Héctor Adrián Cano Corral").
   const words=norm(F.q).split(/\s+/).filter(Boolean);
@@ -748,20 +768,19 @@ function renderConcentrado(){
   </div>
   <div class="actions"><button type="button" class="btn pri" data-act="xlsx" ${rows.length?'':'disabled'}>Exportar a Excel</button><button type="button" class="btn" data-act="pdfall" ${rows.length?'':'disabled'}>PDF del concentrado</button></div>
   ${rows.length?`<div class="tablewrap big"><table class="ctable"><thead><tr>
-    <th>Estación</th><th>Ubicación</th><th>Fecha</th><th>Cuadrilla</th><th>Estatus</th><th class="num">Tanques</th><th class="num">Dispensarios</th><th class="num">Fotos</th><th>Llenó</th><th></th></tr></thead><tbody>
+    <th>Estación</th><th>Ubicación</th><th class="nw">Fecha</th><th>Cuadrilla y quién llenó</th><th>Estatus</th><th class="num">Tanques</th><th class="num">Dispensarios</th><th class="num">Fotos</th><th></th></tr></thead><tbody>
     ${rows.map(d=>{ const g=d.general||{}, t=totals(d);
       return `<tr data-open="${esc(d.folio)}">
-      <td class="est"><b>${esc(g.nombre||'Sin nombre')}</b><small>${esc([d.folio,g.razonSocial].filter(Boolean).join(' · '))}</small>${faltaTxt(d)?`<span class="falta">${esc(faltaTxt(d))}</span>`:''}</td>
-      <td>${esc(g.municipio||'—')}<small>${esc(g.estado||'')}</small></td>
-      <td class="mono">${esc(g.fecha||'')}</td>
-      <td>${esc(g.cuadrilla||'—')}<small>${esc(g.responsable||'')}</small></td>
+      <td class="est"><b>${esc(g.nombre||'Sin nombre')}</b><span class="fol">${esc(d.folio)}</span>${g.razonSocial?`<span class="rs" title="${esc(g.razonSocial)}">${esc(g.razonSocial)}</span>`:''}${faltaTxt(d)?`<span class="falta">${esc(faltaTxt(d))}</span>`:''}</td>
+      <td>${esc(g.municipio||g.estado||'—')}${g.municipio&&g.estado?`<small>${esc(g.estado)}</small>`:''}</td>
+      <td class="nw">${esc(fCorta(g.fecha))}</td>
+      <td class="quien">${esc(g.cuadrilla||'—')}<small>${d.llenadoPor?'Llenó: '+esc(d.llenadoPor):esc(g.responsable||'')}</small></td>
       <td>${pill(d)}</td>
-      <td class="num">${t.tanques}<small>${fmt(t.capacidad)} L</small></td>
-      <td class="num">${t.disp}<small>${t.mangueras} mang.</small></td>
-      <td class="num">${t.fotos}</td>
-      <td>${esc(d.llenadoPor||'—')}</td>
-      <td>${acts(d)}</td></tr>`; }).join('')}
-    </tbody><tfoot><tr><td colspan="5">Total (${rows.length})</td><td class="num">${T.tq}<small>${fmt(T.cap)} L</small></td><td class="num">${T.ds}<small>${T.m} mang.</small></td><td class="num">${T.f}</td><td colspan="2"></td></tr></tfoot></table></div>
+      <td class="num"><b>${t.tanques}</b><small>${fmt(t.capacidad)} L</small></td>
+      <td class="num"><b>${t.disp}</b><small>${t.mangueras} mang.</small></td>
+      <td class="num"><b>${t.fotos}</b></td>
+      <td class="act">${acts(d)}</td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td colspan="5">Total (${rows.length})</td><td class="num"><b>${T.tq}</b><small>${fmt(T.cap)} L</small></td><td class="num"><b>${T.ds}</b><small>${T.m} mang.</small></td><td class="num"><b>${T.f}</b></td><td></td></tr></tfoot></table></div>
     <div class="cards">${rows.map(d=>{ const g=d.general||{}, t=totals(d);
       return `<div class="card" data-open="${esc(d.folio)}"><div class="card-h"><b>${esc(g.nombre||'Sin nombre')}</b>${pill(d)}</div>
       <div class="meta">${esc([g.municipio,g.estado].filter(Boolean).join(', ')||'Sin ubicación')} · ${esc(g.fecha||'')}<br>${esc(d.folio)}${g.cuadrilla?' · '+esc(g.cuadrilla):''}${d.llenadoPor?' · Llenó: '+esc(d.llenadoPor):''}</div>
@@ -788,7 +807,7 @@ function renderStatus(){
 }
 function setTab(t){
   if(!S.authed) return;
-  S.tab=t; ['captura','concentrado'].forEach(x=>{ $('#view-'+x).hidden=x!==t; $('#tab-'+x).setAttribute('aria-selected',String(x===t)); });
+  S.tab=t; document.body.classList.toggle('wide',t==='concentrado'); ['captura','concentrado'].forEach(x=>{ $('#view-'+x).hidden=x!==t; $('#tab-'+x).setAttribute('aria-selected',String(x===t)); });
   if(t==='concentrado') renderConcentrado(); else renderCaptura();
   try{ history.replaceState(null,'',t==='concentrado'?'#concentrado':'#captura'); }catch(e){}
   window.scrollTo(0,0);
@@ -1148,7 +1167,7 @@ async function loadAll(){
   S.dbReady=true; S.dbError=false;
 }
 /* ---------- Acceso (Supabase Auth) ---------- */
-const VERSION='14-dic-2026 · buscador, faltantes y PDF mayúsculas';
+const VERSION='14-dic-2026 · concentrado nuevo';
 function renderLogin(msg,lock){
   $('#tabs').hidden=true; $('#who').hidden=true;
   ['captura','concentrado'].forEach(x=>$('#view-'+x).hidden=true);
