@@ -700,7 +700,8 @@ function startHTML(){
     <p>Captura los datos de la estación de autoconsumo con fotos de evidencia. Se guarda solo mientras escribes. Al terminar, descarga el PDF y compártelo.</p>
     <div class="actions"><button type="button" class="btn pri" data-act="new">+ Iniciar levantamiento</button></div>
     ${pend.length?`<div class="mini"><p class="hint">Guardados solo en este dispositivo (se suben solos cuando hay conexión):</p>${pend.map(d=>item(d,'data-local','Pendiente de subir')).join('')}</div>`:''}
-    ${mine.length?`<div class="mini"><p class="hint">Tus levantamientos recientes:</p>${mine.map(d=>item(d,'data-open',d.estatus==='completo'?'Completo':'Borrador')).join('')}</div>`:''}
+    ${mine.length?`<div class="mini"><p class="hint">Solo los últimos que capturaste tú:</p>${mine.map(d=>item(d,'data-open',d.estatus==='completo'?'Completo':'Borrador')).join('')}</div>`:''}
+    <div class="actions"><button type="button" class="btn" data-tab="concentrado">Ver las memorias de todos (${S.docs.size}) en Concentrado</button></div>
   </div>`;
 }
 
@@ -714,11 +715,12 @@ function faltaTxt(d){
   return 'Falta: '+v.slice(0,3).join(' · ')+(v.length>3?' y '+(v.length-3)+' más':'');
 }
 function rowsFiltered(){
-  const q=F.q.toLowerCase();
+  // Busca cada palabra por separado, sin importar acentos, mayúsculas ni el orden ("adrian cano" encuentra "Héctor Adrián Cano Corral").
+  const words=norm(F.q).split(/\s+/).filter(Boolean);
   return [...S.docs.values()].filter(d=>{ const g=d.general||{};
     if(F.cuadrilla&&g.cuadrilla!==F.cuadrilla) return false;
     if(F.estatus&&d.estatus!==F.estatus) return false;
-    if(q&&![d.folio,g.nombre,g.municipio,g.estado,g.responsable,g.cuadrilla,g.razonSocial,g.arcaId,g.region].join(' ').toLowerCase().includes(q)) return false;
+    if(words.length){ const hay=norm([d.folio,g.nombre,g.municipio,g.estado,g.responsable,g.cuadrilla,g.razonSocial,g.arcaId,g.region,d.llenadoPor,d.creadoPorEmail,g.contacto].join(' ')); if(!words.every(w=>hay.includes(w))) return false; }
     return true; }).sort((a,b)=>String(b.general&&b.general.fecha||'').localeCompare(String(a.general&&a.general.fecha||'')));
 }
 function yn(v){ return v==='si'?'<span class="yn s">Sí</span>':v==='no'?'<span class="yn n">No</span>':'<span class="yn n">—</span>'; }
@@ -740,7 +742,7 @@ function renderConcentrado(){
     <div><small>Mangueras</small><b>${T.m}</b></div>
   </div>
   <div class="filters">
-    <input id="fq" type="text" placeholder="Buscar estación, municipio, responsable, folio…" value="${esc(F.q)}">
+    <input id="fq" type="text" placeholder="Buscar estación, municipio, responsable, quien llenó, folio…" value="${esc(F.q)}">
     <select id="fc"><option value="">Todas las cuadrillas</option>${cuad.map(c=>`<option ${F.cuadrilla===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
     <select id="fe"><option value="">Todos los estatus</option><option value="completo" ${F.estatus==='completo'?'selected':''}>Completos</option><option value="borrador" ${F.estatus==='borrador'?'selected':''}>Borradores</option></select>
   </div>
@@ -800,6 +802,7 @@ async function save(){
   S.saving=true; renderStatus();
   if(!S.authed){ renderStatus(); return; }
   if(!S.docs.has(S.rec.folio)&&S.rec.creadoPor!==S.uid) S.rec.creadoPor=S.uid;
+  if(S.rec.creadoPor===S.uid&&!S.rec.creadoPorEmail) S.rec.creadoPorEmail=S.email;
   const snap=JSON.parse(JSON.stringify(S.rec)); if(!snap.creadoPor){ snap.creadoPor=S.uid; S.rec.creadoPor=S.uid; }
   snap.actualizadoPor=S.uid;
   try{
@@ -1145,7 +1148,7 @@ async function loadAll(){
   S.dbReady=true; S.dbError=false;
 }
 /* ---------- Acceso (Supabase Auth) ---------- */
-const VERSION='14-dic-2026 · faltantes y PDF mayúsculas';
+const VERSION='14-dic-2026 · buscador, faltantes y PDF mayúsculas';
 function renderLogin(msg,lock){
   $('#tabs').hidden=true; $('#who').hidden=true;
   ['captura','concentrado'].forEach(x=>$('#view-'+x).hidden=true);
